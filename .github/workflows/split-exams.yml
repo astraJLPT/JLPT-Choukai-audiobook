@@ -1,0 +1,51 @@
+name: Split JLPT books by exam date
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: split-jlpt-exams
+
+jobs:
+  split:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+
+      - name: Check for previously published sets
+        id: check
+        run: |
+          if test -e exams; then
+            echo "Keeping existing exams. Skipping the Git LFS download."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install tools and fetch only the combined M4Bs from this checkout
+        if: steps.check.outputs.build == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-lxml
+          git lfs install --local
+          git lfs pull --include='JLPT*/*.m4b'
+
+      - name: Split and verify all audio, subtitle and EPUB sets
+        if: steps.check.outputs.build == 'true'
+        run: /usr/bin/python3 -u .github/scripts/split_exams.py
+
+      - name: Publish only the new exam folders and index
+        if: steps.check.outputs.build == 'true'
+        run: |
+          git add -- exams
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Add 94 dated JLPT exams with synchronized M4B, SRT and EPUB files"
+          test "$(git lfs ls-files --name-only --include='exams/**' | wc -l)" -eq 94
+          git lfs fsck --objects
+          git push origin HEAD:main
