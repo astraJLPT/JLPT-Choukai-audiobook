@@ -1,0 +1,75 @@
+name: Extract JLPT release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: extract-jlpt-release
+
+jobs:
+  extract:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          lfs: false
+
+      - name: Download and verify the N1, N2 and N3 archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          gh release download 2026-11-29 --repo "$GITHUB_REPOSITORY" \
+            --pattern 'JLPT.N[123].2010.2026.audiobook.zip'
+          sha256sum --check <<'SUMS'
+          343cf8fcca912f8a47bf133182da1c388617831c98490c649aa39c502c3fa815  JLPT.N1.2010.2026.audiobook.zip
+          5eb7caf6c6f6ed4c02eb2d08d896f8b0277f55c18ce6b228d0b995616aa77537  JLPT.N2.2010.2026.audiobook.zip
+          a059434389f97bdc76903c7d86824209e309b099ef3794c982cfbae294df5f6f  JLPT.N3.2010.2026.audiobook.zip
+          SUMS
+
+      - name: Extract the nine original files and check their CRCs
+        shell: python
+        run: |
+          import os
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          for level in ("N1", "N2", "N3"):
+              stem = f"JLPT {level} \u8074\u89e3 2010\u20132026"
+              folder = Path(f"{stem} audiobook")
+              expected = [folder / f"{stem}.{ext}" for ext in ("epub", "m4b", "srt")]
+              archive = Path(os.environ["RUNNER_TEMP"]) / f"JLPT.{level}.2010.2026.audiobook.zip"
+              with zipfile.ZipFile(archive) as z:
+                  if sorted(z.namelist()) != sorted(map(str, expected)):
+                      raise ValueError(f"Unexpected entries in {archive}")
+                  if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
+                      raise ValueError(f"Invalid directory: {folder}")
+                  folder.mkdir(exist_ok=True)
+                  for path in expected:
+                      if path.is_symlink():
+                          raise ValueError(f"Unexpected symlink: {path}")
+                      with z.open(str(path)) as src, path.open("wb") as dst:
+                          shutil.copyfileobj(src, dst, 1024 * 1024)
+                      print(f"{path}: {path.stat().st_size} bytes")
+
+      - name: Commit the books and subtitles with the audio in Git LFS
+        run: |
+          git lfs install --local
+          git lfs track '*.m4b'
+          git add -- .gitattributes JLPT\ N[123]\ *\ audiobook/*.{epub,m4b,srt}
+          if git diff --cached --quiet; then
+            echo "The release files are already up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Extract N1, N2 and N3 audiobooks, EPUBs and subtitles from 2026-11-29"
+          git lfs ls-files --size
+          test "$(git lfs ls-files --name-only --include='*.m4b' | wc -l)" -eq 3
+          git lfs fsck
+          git push origin HEAD:main
