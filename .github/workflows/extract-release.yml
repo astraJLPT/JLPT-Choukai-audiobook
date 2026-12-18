@@ -44,7 +44,8 @@ jobs:
               folder = Path(f"{stem} audiobook")
               expected = [folder / f"{stem}.{ext}" for ext in ("epub", "m4b", "srt")]
               archive = Path(os.environ["RUNNER_TEMP"]) / f"JLPT.{level}.2010.2026.audiobook.zip"
-              with zipfile.ZipFile(archive) as z:
+              # These ZIPs use UTF-8 names without setting the UTF-8 flag.
+              with zipfile.ZipFile(archive, metadata_encoding="utf-8") as z:
                   if sorted(z.namelist()) != sorted(map(str, expected)):
                       raise ValueError(f"Unexpected entries in {archive}")
                   if folder.is_symlink() or (folder.exists() and not folder.is_dir()):
