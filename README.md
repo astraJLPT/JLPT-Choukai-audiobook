@@ -2,7 +2,11 @@ i didnt check the quality, but due to pressure from **NEXT WEEK IS JLPT**, i hav
 
 ## Download
 
-go to GitHub Releases [https://github.com/astraJLPT/JLPT-Choukai-audiobook/releases/tag/2026-11-29](https://github.com/astraJLPT/JLPT-Choukai-audiobook/releases/tag/2026-11-29)
+**[Browse all 94 exams and download individual files](MAP.md)** · [N1](MAP.md#n1) · [N2](MAP.md#n2) · [N3](MAP.md#n3)
+
+Each exam has matching M4B audio, an EPUB book and SRT subtitles. Save all three in the same folder.
+
+[Combined ZIPs for each level](https://github.com/astraJLPT/JLPT-Choukai-audiobook/releases/tag/2026-11-29) · [JSON file map](https://raw.githubusercontent.com/astraJLPT/JLPT-Choukai-audiobook/main/map.json)
 
 ## Hoshi Reader
 
