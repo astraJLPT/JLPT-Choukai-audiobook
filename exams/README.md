@@ -2,7 +2,7 @@
 
 [Direct file downloads](../MAP.md) · [N1](../MAP.md#n1) · [N2](../MAP.md#n2) · [N3](../MAP.md#n3)
 
-Open a session and download all three matching files into the same folder. The M4B contains the audio, the EPUB contains the five question sections, and the SRT follows the audio from the start of that session.
+Open a session and download all three matching files into the same folder. The M4A contains the audio, the EPUB contains the five question sections, and the SRT follows the audio from the start of that session.
 
 Each link opens the exam folder. A dash means the combined book has no session for that date.
 
