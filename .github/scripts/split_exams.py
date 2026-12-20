@@ -1,4 +1,4 @@
-"""Split the repository's combined JLPT books using their dated M4B chapters."""
+"""Split the repository's combined JLPT books using their dated M4A chapters."""
 import json
 import re
 import subprocess
@@ -184,7 +184,7 @@ def copy_audio(src, dest, start, end, level, date):
 
 
 def split(level):
-    src, = Path(".").glob(f"JLPT {level} * audiobook/*.m4b")
+    src, = Path(".").glob(f"JLPT {level} * audiobook/*.m4a")
     cues = subtitles(src.with_suffix(".srt"))
     offset = 0
     dates = []
@@ -198,7 +198,7 @@ def split(level):
             subset = cues[offset:offset + count]
             require(len(subset) == count, f"Missing cues for {base}")
             write_srt(base.with_suffix(".srt"), subset, start, end)
-            duration = copy_audio(src, base.with_suffix(".m4b"), start, end, level, date)
+            duration = copy_audio(src, base.with_suffix(".m4a"), start, end, level, date)
             require(subset[-1][1] - start <= duration + 1, f"Last subtitle exceeds audio in {base}")
             print(f"{level} {date}: {count} cues, {len(images)} figures, {duration/1000:.3f}s")
             dates.append(date)
@@ -214,7 +214,7 @@ def main():
     lines = [
         "# JLPT listening by exam date", "",
         "Open a session and download all three matching files into the same folder. "
-        "The M4B contains the audio, the EPUB contains the five question sections, "
+        "The M4A contains the audio, the EPUB contains the five question sections, "
         "and the SRT follows the audio from the start of that session.", "",
         "Each link opens the exam folder. A dash means the combined book has no session for that date.", "",
         "| Exam | N1 | N2 | N3 |", "| --- | --- | --- | --- |",
